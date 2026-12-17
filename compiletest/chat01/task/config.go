@@ -16,3 +16,15 @@ type Config struct {
 	Env           []string
 	RestartPolicy string
 }
+
+func NewConfig(t *Task) Config {
+	return Config{
+		Name:          t.Name,
+		ExportedPorts: t.ExposedPort,
+		Image:         t.Image,
+		Cpu:           t.Cpu,
+		Memory:        t.Memory,
+		Disk:          t.Disk,
+		RestartPolicy: t.RestartPolicy,
+	}
+}

@@ -23,6 +23,17 @@ type DockerResult struct {
 	Result      string
 }
 
+func NewDocker(config Config) *Docker {
+	cli, err := client.New(client.FromEnv, client.WithUserAgent("test-docker-agent"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	return &Docker{
+		Client: cli,
+		Config: config,
+	}
+}
+
 func (d *Docker) Run() DockerResult {
 
 	reader, err := d.Client.ImagePull(context.Background(), d.Config.Image, client.ImagePullOptions{})

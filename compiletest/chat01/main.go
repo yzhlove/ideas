@@ -1,19 +1,6 @@
 package main
 
-import (
-	"fmt"
-	"os"
-	"time"
-
-	"github.com/golang-collections/collections/queue"
-	"github.com/google/uuid"
-	"github.com/moby/moby/client"
-	"github.com/yzhlove/ideas/compiletest/chat01/manager"
-	"github.com/yzhlove/ideas/compiletest/chat01/node"
-	"github.com/yzhlove/ideas/compiletest/chat01/task"
-	"github.com/yzhlove/ideas/compiletest/chat01/worker"
-)
-
+/*
 func main() {
 	// 模拟运行顺序
 
@@ -122,3 +109,4 @@ func stopContainer(d *task.Docker, id string) *task.DockerResult {
 	fmt.Printf("Docker container: %#v \n", d)
 	return &res
 }
+*/

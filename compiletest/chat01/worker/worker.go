@@ -1,7 +1,12 @@
 package worker
 
 import (
+	"errors"
 	"fmt"
+	"log"
+	"maps"
+	"slices"
+	"time"
 
 	"github.com/golang-collections/collections/queue"
 	"github.com/google/uuid"
@@ -16,16 +21,88 @@ type Worker struct {
 	TaskCount int
 }
 
-func (w *Worker) RunTask() {
-	fmt.Println("RunTask Worker ", w.Name)
+func NewWorker(name string) *Worker {
+	return &Worker{
+		Name:  name,
+		Queue: *queue.New(),
+		DB:    make(map[uuid.UUID]*task.Task),
+	}
 }
 
-func (w *Worker) StartTask() {
-	fmt.Println("StartTask Worker ", w.Name)
+func (w *Worker) AddTask(t task.Task) {
+	w.Queue.Enqueue(t)
 }
 
-func (w *Worker) StopTask() {
-	fmt.Println("StopTask Worker ", w.Name)
+func (w *Worker) GetTasks() []*task.Task {
+	return slices.Collect(maps.Values(w.DB))
+}
+
+func (w *Worker) RunTask() task.DockerResult {
+	t := w.Queue.Dequeue()
+	if t == nil {
+		log.Println("No task to run")
+		return task.DockerResult{Error: nil}
+	}
+
+	// 队列中的最新任务
+	taskQueued := t.(task.Task)
+	// 持久化任务对象
+	taskPersisted := w.DB[taskQueued.ID]
+	// 如果任务对象没有被持久化，则说明是首次处理
+	if taskPersisted == nil {
+		taskPersisted = &taskQueued
+		w.DB[taskQueued.ID] = taskPersisted
+	}
+
+	var result task.DockerResult
+	if task.ValidStateTransition(taskPersisted.State, taskQueued.State) {
+		switch taskQueued.State {
+		case task.Scheduled:
+			result = w.StartTask(taskQueued)
+		case task.Completed:
+			result = w.StopTask(taskQueued)
+		default:
+			result.Error = errors.New("Invalid task state")
+		}
+	} else {
+		err := fmt.Errorf("")
+		result.Error = err
+	}
+	return result
+}
+
+func (w *Worker) StartTask(t task.Task) task.DockerResult {
+	t.StartTime = time.Now().UTC()
+	cc := task.NewConfig(&t)
+	d := task.NewDocker(cc)
+	res := d.Run()
+	if res.Error != nil {
+		log.Println("worker.StartTask: ", res.Error)
+		t.State = task.Failed
+		w.DB[t.ID] = &t
+		return res
+	}
+
+	t.ContainerID = res.ContainerID
+	t.State = task.Running
+	w.DB[t.ID] = &t
+	log.Println("worker.StartTask: ", t.ContainerID, t.ID)
+	return res
+}
+
+func (w *Worker) StopTask(t task.Task) task.DockerResult {
+	cc := task.NewConfig(&t)
+	d := task.NewDocker(cc)
+
+	res := d.Stop(t.ContainerID)
+	if res.Error != nil {
+		log.Println("worker.StopTask error => ", res.Error)
+	}
+	t.FinishTime = time.Now().UTC()
+	t.State = task.Completed
+	w.DB[t.ID] = &t
+	log.Println("worker.StopTask stopping... ", t.ContainerID, t.ID)
+	return res
 }
 
 func (w *Worker) CollectStats() {
