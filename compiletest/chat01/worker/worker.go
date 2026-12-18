@@ -19,6 +19,7 @@ type Worker struct {
 	Queue     queue.Queue
 	DB        map[uuid.UUID]*task.Task
 	TaskCount int
+	*Stats
 }
 
 func NewWorker(name string) *Worker {
@@ -106,5 +107,15 @@ func (w *Worker) StopTask(t task.Task) task.DockerResult {
 }
 
 func (w *Worker) CollectStats() {
-	fmt.Println("CollectStats Worker ", w.Name)
+	var err error
+	for {
+		log.Println("worker.CollectStats")
+		if w.Stats, err = GetStats(); err != nil {
+			log.Println("worker.CollectStats error => ", err)
+			panic(err)
+		}
+		w.Stats.TaskCount = w.TaskCount
+		log.Println("time sleep...")
+		time.Sleep(15 * time.Second)
+	}
 }
