@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
+	"slices"
+	"time"
 
 	"github.com/golang-collections/collections/queue"
 	"github.com/google/uuid"
@@ -43,6 +46,10 @@ func (m *Manager) AddTask(te task.TaskEvent) {
 	m.Pending.Enqueue(te)
 }
 
+func (m *Manager) GetTasks() []*task.Task {
+	return slices.Collect(maps.Values(m.TaskDB))
+}
+
 func (m *Manager) SelectWorker() string {
 	var newWorker int
 	if m.LastWorker+1 < len(m.Workers) {
@@ -55,7 +62,7 @@ func (m *Manager) SelectWorker() string {
 	return m.Workers[newWorker]
 }
 
-func (m *Manager) UpdateTasks() {
+func (m *Manager) updateTask() {
 
 	for _, w := range m.Workers {
 		log.Printf("Updating tasks for %s", w)
@@ -144,5 +151,23 @@ func (m *Manager) SendWork() {
 		log.Println(resp.Status, t)
 	} else {
 		log.Println("No worker in the queue! ")
+	}
+}
+
+func (m *Manager) UpdateTasks() {
+	for {
+		log.Println("Updating tasks ....")
+		m.updateTask()
+		log.Println("Updating tasks sleep 15s....")
+		time.Sleep(15 * time.Second)
+	}
+}
+
+func (m *Manager) ProcessTasks() {
+	for {
+		log.Println("Processing tasks ....")
+		m.SendWork()
+		log.Println("Processing tasks sleep 10s....")
+		time.Sleep(10 * time.Second)
 	}
 }

@@ -1,5 +1,6 @@
 package main
 
+/*
 import (
 	"fmt"
 	"log"
@@ -82,3 +83,4 @@ func runTasks(w *worker.Worker) {
 		time.Sleep(10 * time.Second)
 	}
 }
+*/

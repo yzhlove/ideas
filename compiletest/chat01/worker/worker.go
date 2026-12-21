@@ -38,7 +38,7 @@ func (w *Worker) GetTasks() []*task.Task {
 	return slices.Collect(maps.Values(w.DB))
 }
 
-func (w *Worker) RunTask() task.DockerResult {
+func (w *Worker) runTask() task.DockerResult {
 	t := w.Queue.Dequeue()
 	if t == nil {
 		log.Println("No task to run")
@@ -117,5 +117,20 @@ func (w *Worker) CollectStats() {
 		w.Stats.TaskCount = w.TaskCount
 		log.Println("time sleep...")
 		time.Sleep(15 * time.Second)
+	}
+}
+
+func (w *Worker) RunTasks() {
+	for {
+		if w.Queue.Len() > 0 {
+			res := w.runTask()
+			if res.Error != nil {
+				log.Println("worker.RunTasks error => ", res.Error)
+			}
+		} else {
+			log.Println("worker.RunTasks queue is empty")
+		}
+		log.Println("worker.RunTasks sleep 10s")
+		time.Sleep(10 * time.Second)
 	}
 }
